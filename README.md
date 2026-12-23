@@ -1,2 +1,5 @@
-# klxz111.github.io
-Hangyu Lv — personal homepage. Model architectures and the systems that make them work.
+# Hangyu Lv — homepage
+
+Model architectures and the systems that make them work.
+
+Single-file site, no build step. Deployed via Cloudflare Pages.
