@@ -1,0 +1,75 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beyond Explicit Embodiment — Hangyu Lv</title>
+<meta name="description" content="Shared representations and emergent physical-world capabilities: a weak, falsifiable version of the Platonic claim.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0a0a0a;color:#e8e8e8;font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;font-size:16px;line-height:1.8}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgb(0 0 0/.14) 0 1px,transparent 1px 3px)}
+.wrap{max-width:820px;margin:0 auto;padding:48px 28px 96px}
+a{color:#fff} .back{color:#8a8a8a;font-size:14px;text-decoration:none}
+h1{font-size:clamp(28px,4.4vw,42px);line-height:1.25;margin:36px 0 8px}
+h2{font-size:22px;margin:52px 0 14px} h2::before{content:"$ ";color:#8a8a8a}
+h3{font-size:18px;margin:36px 0 10px}
+p,li{color:#c8c8c8} b{color:#fff} blockquote{border-left:2px solid #fff;margin:24px 0;padding:4px 0 4px 20px;color:#e8e8e8}
+hr{border:0;border-top:1px solid #2a2a2a;margin:48px 0} code{background:#1c1c1c;padding:1px 6px}
+::selection{background:#fff;color:#0a0a0a}
+</style></head><body><div class="wrap">
+<a class="back" href="/">~/hangyu-lv $ cd ..</a>
+<h1>Beyond Explicit Embodiment: Shared Representations and Emergent Physical-World Capabilities</h1>
+<p><i>Hangyu Lv · December 2026 · Position article, P0 — hypothesis and falsifiable predictions, no new experiments yet. Evidence, hypothesis, and speculation are labeled as such throughout.</i></p>
+<h2>Abstract</h2>
+<p>Modern foundation models increasingly demonstrate capabilities that appear to extend beyond their explicitly supervised domains — including aspects of physical-world understanding that, until recently, were assumed to require embodiment-specific training. This article explores a candidate explanation: cross-modal learning encourages models to internalize shared structures of the underlying world, and those structures may support capability transfer into domains without explicit task-specific supervision. Building on the Platonic Representation Hypothesis and its 2026 critiques, I argue for a weaker, sharper version of the claim — shared <i>local relational structure</i>, not a shared representation — and derive falsifiable predictions that distinguish it from competing explanations: hidden data exposure, language priors, and scale alone. Embodiment-specific training is one route to physical-world competence. It should not be assumed to be the only one.</p>
+<h2>1. The phenomenon</h2>
+<p>In December 2026, general-purpose foundation models publicly demonstrated physical-world capabilities — spatial reasoning, action-consequence prediction, manipulation planning — at levels that surprised even specialists. I use these demonstrations strictly as <i>motivation</i>, not evidence: their training data is not public, and I make no claim about what they were or were not trained on. The precise claim this article examines is narrower:</p>
+<blockquote><b>Hypothesis.</b> Certain physical-world capabilities may emerge from the internalization of shared world structure across modalities, without explicit embodiment-specific supervision.</blockquote>
+<p>Three qualifiers are load-bearing. <i>May emerge</i>: this is a hypothesis to be tested, not an established mechanism. <i>Shared world structure</i>: not a single shared latent space. <i>Certain capabilities</i>: spatial and causal reasoning are not closed-loop control, and conflating them has muddied this discussion.</p>
+<h2>2. The world behind modalities</h2>
+<p>Modalities are different observations of one world. Text describes spatial relations; images present geometry; video presents motion, causality, and state change; audio carries event structure. Each modality has its own information boundary, but all of them constrain the same underlying variables: where things are, what happens next, what causes what.</p>
+<p>If a model is trained across modalities, it faces pressure — never explicitly stated in any loss — to organize these observations consistently. The question is how much consistency actually forms, and whether it does causal work downstream.</p>
+<h2>3. What the representation evidence actually shows</h2>
+<p>The Platonic Representation Hypothesis (Huh et al., ICML 2024) proposed that representations across modalities converge toward a shared statistical model of reality as models scale. Two 2026 results substantially revise what that evidence supports, and any honest version of my hypothesis must start from the revised picture.</p>
+<p><b>Gröger, Wen &amp; Brbić (ICML 2026)</b> show that standard representational-similarity metrics are confounded by model width and depth: bigger models score as more similar even under independence. After permutation-based null calibration, the global convergence trend measured by spectral metrics like CKA largely disappears — while <i>local neighborhood</i> agreement (mutual k-NN) retains its trend. Their refinement, the Aristotelian Representation Hypothesis: what converges is shared local neighborhood relationships — who is near whom — not global geometry.</p>
+<p><b>Koepke et al. (2026)</b>, <i>Back into Plato&#x27;s Cave</i>, attack from the evaluation side: mutual-kNN alignment measured on ~1K one-to-one image–caption pairs captures only coarse structure; as galleries scale to millions and pairing becomes many-to-many, fine-grained alignment collapses, and the trend of stronger language models aligning better saturates for recent models. Their summary: models share coarse semantic structure without evidence of convergence to a shared representation.</p>
+<p>Taken together: <b>global representational convergence is not established; coarse, local relational agreement is.</b> I regard this as good news for falsifiability. The strong Platonic claim was nearly unfalsifiable in practice — any similarity number could be cited for it. The weak claim makes contact with experiments:</p>
+<blockquote><b>Weak shared-structure hypothesis.</b> Across modalities, models converge on shared <i>local relational structure</i> over world states — neighborhoods defined by spatial, temporal, and causal relations — and this structure, where present, supports transfer to physical-world tasks without explicit embodiment-specific supervision.</blockquote>
+<h2>4. From alignment to transfer: the gap</h2>
+<p>Representational similarity is not functional equivalence, and neither is causation. Three distinct claims are routinely blurred:</p>
+<p>1. <b>Similarity</b> — two representation spaces have related structure.</p>
+<p>2. <b>Transfer</b> — capability in one domain appears in another without direct supervision.</p>
+<p>3. <b>Causal contribution</b> — the shared structure is <i>why</i> the transfer happens.</p>
+<p>The literature mostly measures (1). Public demonstrations suggest (2). This article is about testing (3) — because (3) is the claim with engineering consequences. If shared relational structure causally supports physical-world transfer, then multimodal pretraining data organization, not just scale, becomes a lever on embodied capability. If it does not, VLA-style specialization is carrying more weight than its critics admit.</p>
+<p>On VLA systems specifically: the claim here is not that they are a detour. They solve a real problem — connecting perception and decision to specific actuators. The claim is that they may be an <i>engineering specialization</i> of physical-world capability rather than its necessary foundation, and that the boundary between what foundation models supply and what action interfaces must supply is an empirical question we have been answering by assumption.</p>
+<h2>5. Falsifiable predictions</h2>
+<p>Each prediction is stated with the observation that would kill it.</p>
+<p><b>P1 — Structure predicts transfer.</b> Across models matched for scale and training tokens, calibrated local-neighborhood agreement between modalities predicts zero-shot physical-world task performance (counterfactual physics, action-consequence prediction). <i>Killed by:</i> no correlation once scale, data volume, and task exposure are controlled.</p>
+<p><b>P2 — Disruption is selective.</b> Intervening on the representation components carrying cross-modal neighborhood structure degrades physical-world transfer more than matched in-domain tasks. <i>Killed by:</i> uniform degradation — the intervention merely damages the network.</p>
+<p><b>P3 — Modality composition matters at fixed budget.</b> At fixed token budget and model size, training mixtures that increase cross-modal relational agreement improve physical-world transfer; mixtures that do not, don&#x27;t. <i>Killed by:</i> transfer tracking token count regardless of mixture.</p>
+<p><b>P4 — Coarse transfers, fine doesn&#x27;t.</b> Transfer appears first and strongest on coarse relational tasks (relative position, event ordering, qualitative dynamics) and weakest on fine-grained metric control — mirroring the coarse/fine split in the alignment evidence. <i>Killed by:</i> fine-grained control transferring as readily as coarse reasoning without embodiment-specific training.</p>
+<h2>6. Experimental directions</h2>
+<ul>
+<li><b>Calibrated representation analysis.</b> CKA/RSA and mutual-kNN with null calibration (Gröger et al.), layer-wise, across modality pairs — never raw similarity numbers.</li>
+<li><b>Controlled modality ablations.</b> Fixed scale, fixed tokens, varied modality mixtures; measure structure (P1) and transfer jointly.</li>
+<li><b>Representation intervention.</b> Targeted disruption of cross-modal correspondence with in-domain controls (P2).</li>
+<li><b>Counterfactual transfer tests.</b> Physical scenes with altered shapes, layouts, initial conditions, and interaction rules — tasks where language priors underdetermine the answer, so textual knowledge alone cannot explain success.</li>
+</ul>
+<p>Counterfactual physics and action-consequence prediction are the priority evaluations: spatial description can be memorized from text, but predicting outcomes under changed initial conditions requires relational structure that text rarely spells out.</p>
+<h2>7. Alternative explanations, taken seriously</h2>
+<p><b>Hidden exposure.</b> Frontier models may well have consumed robot data, game video, first-person footage, and simulation. This is why the hypothesis is stated as <i>without explicit embodiment-specific supervision</i>, and why closed models can motivate but never confirm it. Confirmation requires open training mixtures.</p>
+<p><b>Language priors.</b> Text encodes enormous physical knowledge. Any evaluation that text can answer is uninformative; §6&#x27;s counterfactual design exists to close this loophole.</p>
+<p><b>Scale alone.</b> Bigger models do more of everything. Every prediction above is stated under scale/token controls for this reason.</p>
+<p><b>Benchmark contamination.</b> Physical-reasoning benchmarks leak into training data. Held-out, procedurally generated counterfactual scenes are the mitigation.</p>
+<h2>8. Why this matters beyond the hypothesis</h2>
+<p>If the weak shared-structure hypothesis holds, three practical consequences follow. First, multimodal data <i>organization</i> — which modalities, in what relation — becomes a design variable for embodied capability, not just data volume. Second, interactive data (games, simulation) earns its place through a specific mechanism: closed-loop interaction may build exactly the relational structure that transfers, which makes interaction frequency a measurable scientific variable rather than an engineering knob. Third, the foundation-model/VLA boundary gets redrawn by evidence: general models supply world structure; specialized systems supply actuation.</p>
+<p>If it fails, that is also a result: it would mean physical-world competence must be built, not inherited, and resources should flow accordingly.</p>
+<h2>9. Conclusion</h2>
+<p>The strong Platonic claim — one shared representation of reality — is not supported by current evidence, and this article does not defend it. The weak claim — shared local relational structure over world states, causally supporting transfer to physical-world tasks — is consistent with the calibrated evidence, explains the motivating phenomenon without mysticism, and can be killed by experiments we know how to run. That is the version worth testing.</p>
+<hr>
+<h3>References</h3>
+<ul>
+<li>Huh, M. et al. <i>The Platonic Representation Hypothesis.</i> ICML 2024. arXiv:2405.07987.</li>
+<li>Gröger, F., Wen, S., &amp; Brbić, M. <i>Revisiting the Platonic Representation Hypothesis: An Aristotelian View.</i> ICML 2026. arXiv:2602.14486.</li>
+<li>Koepke, A. S., Zverev, D., Ginosar, S., &amp; Efros, A. A. <i>Back into Plato&#x27;s Cave: Examining Cross-modal Representational Convergence at Scale.</i> 2026. arXiv:2604.18572.</li>
+</ul>
+<p><i>Status: P0 position article. P1 (calibrated structure–transfer evaluation) and P2 (intervention) are planned; results will be appended here, including negative ones.</i></p>
+<p style="margin-top:64px"><a class="back" href="/">← back to hangyu-lv.pages.dev</a></p>
+</div></body></html>
