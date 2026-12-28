@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoopMix Part I — Hangyu Lv</title>
+<meta name="description" content="One update equation for weight-shared looping: h += s·F(h). Why s = σ(ℓ)/R, a single learnable scalar, is what keeps the loop stable on real data.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LoopMix Part I — Hangyu Lv">
+<meta property="og:description" content="One update equation, one learnable scalar: loop residual dynamics for latent action-thinking in small MLLMs.">
+<meta property="og:url" content="https://hangyu-lv.pages.dev/loopmix">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23000'/%3E%3Ctext x='10' y='70' font-family='monospace' font-size='54' fill='%23fff'%3E%26gt;_%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0a0a0a;color:#e8e8e8;font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;font-size:16px;line-height:1.8}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgb(0 0 0/.14) 0 1px,transparent 1px 3px)}
+.wrap{max-width:820px;margin:0 auto;padding:48px 28px 96px}
+a{color:#fff} .back{color:#8a8a8a;font-size:14px;text-decoration:none}
+h1{font-size:clamp(28px,4.4vw,42px);line-height:1.25;margin:36px 0 8px}
+h2{font-size:22px;margin:52px 0 14px} h2::before{content:"$ ";color:#8a8a8a}
+p,li{color:#c8c8c8} b{color:#fff}
+.eq{text-align:center;color:#fff;font-size:19px;margin:28px 0;padding:18px 12px;border:1px solid #2a2a2a;background:#101010;overflow-x:auto;white-space:nowrap}
+.eq small{color:#8a8a8a;font-size:13px}
+hr{border:0;border-top:1px solid #2a2a2a;margin:48px 0} code{background:#1c1c1c;padding:1px 6px}
+.num{color:#fff}
+.lang{position:fixed;top:20px;right:24px;background:#101010;color:#e8e8e8;border:1px solid #2a2a2a;padding:6px 14px;font-family:inherit;font-size:14px;cursor:pointer;z-index:10}
+.lang:hover{border-color:#fff}
+#zh{display:none}
+::selection{background:#fff;color:#0a0a0a}
+</style></head><body><button class="lang" id="langbtn" onclick="toggleLang()">中文</button>
+<div class="wrap">
+<div id="en">
+<a class="back" href="/">~/hangyu-lv $ cd ..</a>
+<h1>LoopMix Part I: one update equation</h1>
+<p><i>Hangyu Lv · December 2026 · Part I of an ongoing series. Code and records: <a href="https://github.com/klxz111/LoopMix">github.com/klxz111/LoopMix</a></i></p>
+
+<p>Everything below hangs on a single weight-shared loop equation:</p>
+<div class="eq">h<sub>r+1</sub> = h<sub>r</sub> + s · F(h<sub>r</sub>),&nbsp;&nbsp; r = 1, …, R</div>
+<p>The past year of work on looped-Transformer stability is, at bottom, a dispute over how to choose the scalar (or operator) coefficient <i>s</i>.</p>
+
+<h2>s = 1: plain accumulation</h2>
+<p>Weight sharing makes adjacent updates strongly correlated, and the spectral radius of the Jacobian product ∏<sub>r</sub>(I + J<sub>r</sub>) grows exponentially in R. This is the residual explosion and gradient oscillation identified by <i>Simply Stabilizing the Loop via Fully Looped Transformer</i> (arXiv:2605.18797). On our BridgeData V2 setup (8k episodes, 3 seeds), unscaled accumulation at R16 diverges outright: final loss <span class="num">166</span>.</p>
+
+<h2>s = ε<sub>static</sub>: analytic constants</h2>
+<p><i>On the Residual Scaling of Looped Transformers</i> (arXiv:2606.18524) proposes 1/R scaling to bound the forward increment. DeepLoop (arXiv:2607.13491) introduces a visit-alignment coefficient κ<sub>R</sub> and rewrites the stability condition as M·κ<sub>R</sub>·(β/α)² = O(1). Parcae (see arXiv:2605.18797) imposes a hard spectral-norm constraint.</p>
+<p>In our measurements, static constants are not enough. Taking s = 1/R directly (add + euler) still collapses at R16 across all three seeds (<span class="num">1.289</span>, gradient peak <span class="num">20,316</span>): if max Re λ(J<sub>F</sub>) &gt; 0 during training, (I + J/R)<sup>R</sup> → exp(J) amplifies exponentially regardless. Even tuning the static constant to its best final value (η = 0.015 at R8, 0.009 at R16) degrades to <span class="num">1.130 ± 0.036</span> (final 1.356) and <span class="num">1.176 ± 0.026</span> (final 1.727), with gradient peaks in the thousands.</p>
+
+<h2>s = σ(ℓ)/R: one learnable scalar</h2>
+<p>LoopMix makes a one-parameter change:</p>
+<div class="eq">s = σ(ℓ) / R,&nbsp;&nbsp; <small>ℓ ∈ ℝ learnable, input-independent</small></div>
+<p>This single term does three things.</p>
+<p><b>First, the 1/R denominator forces the start of training into the differentiable safe zone.</b> Remove it — s = σ(ℓ) alone — and R8 still collapses to <span class="num">1.363</span> because ℓ cannot descend fast enough; at R16 the gradient peak hits <span class="num">1,880,000</span>.</p>
+<p><b>Second, the gradient through ℓ is a negative-feedback damper.</b> ∂L/∂ℓ ∝ (g(1−g)/R)·⟨∂L/∂h, F(h)⟩ with g = σ(ℓ): when an update overshoots, the inner product flips sign and pulls g from 0.5 down toward 0.12 automatically. This avoids the tail collapse that static small η induces by forcing F to inflate its weight scale. R8 holds at <span class="num">1.093 ± 0.005</span> (floor 1.895, gradient peak ~1).</p>
+<p><b>Third, inside a real base model, s anchors the distribution for the frozen coda.</b> Inserted into Qwen3.5-0.8B itself — prelude 0–11 and coda 16–23 frozen, core 12–15 (~83M) fully unfrozen, language as a real token sequence, action denoised in the same residual stream by rectified flow, no external modules — σ(ℓ)/R keeps total displacement within an O(g‖F‖) shell at layer 15 that the frozen coda can still read: <span class="num">0.9671 ± 0.0136</span> against a floor of 2.1625, a 55.3% reduction.</p>
+
+<h2>Splitting s by role buys nothing</h2>
+<p>Replacing the scalar with per-role coefficients (s<sub>ctx</sub>, s<sub>act</sub>) has no measurable gain: split <span class="num">0.9690 ± 0.0123</span> vs unified <span class="num">0.9671 ± 0.0136</span>, paired difference −0.0019 (t ≈ −2.09, df = 2, effect bound ~0.004). Role differentiation is already done by attention routing inside F; the external scalar does not need to repeat it.</p>
+
+<h2>The boundary, also written in the equation</h2>
+<p>As <i>Depth Without Composition</i> (arXiv:2612.17704) diagnoses, the default loss does not incentivize cross-loop reuse of intermediate states. On our curves, R1 on PushT (Phase 1) and R2 on Bridge (Phase 2.5) already account for 93% and 97% of the total reduction; later iterations are small-step damped refinement, not multi-hop composition.</p>
+<p>All results are offline velocity MSE. No closed-loop rollout yet, no same-data comparison against DeepLoop or Parcae, no direct g(t)/‖F‖(t) trajectory plot, no shuffle-vision control. And if loop iterations are ever identified with flow-matching integration steps t<sub>r</sub> = r/R, the state-integration step (fixed dt = 1/R) must be split from the hidden-state stability damping (learnable σ(ℓ)/R) — otherwise a collapsing σ(ℓ) truncates the integration path itself.</p>
+
+<hr>
+<p><i>Part I. Records, specs, and void-marked results live in the repository.</i></p>
+</div>
+<div id="zh">
+<a class="back" href="/">~/hangyu-lv $ cd ..</a>
+<h1>LoopMix Part I：一条更新方程</h1>
+<p><i>Hangyu Lv · 2026 年 12 月 · 系列第一篇。代码与记录：<a href="https://github.com/klxz111/LoopMix">github.com/klxz111/LoopMix</a></i></p>
+<p>下面所有讨论收束到同一条权重共享循环方程：</p>
+<div class="eq">h<sub>r+1</sub> = h<sub>r</sub> + s · F(h<sub>r</sub>),&nbsp;&nbsp; r = 1, …, R</div>
+<p>过去一年关于循环 Transformer 稳定性的工作，本质上都是在决定标量（或算子）系数 <i>s</i> 的取法。</p>
+<h2>s = 1：标准残差累加</h2>
+<p>权重共享使相邻轮更新强相关，雅可比乘积 ∏<sub>r</sub>(I + J<sub>r</sub>) 的谱半径随 R 指数放大。这正是 <i>Simply Stabilizing the Loop via Fully Looped Transformer</i>（arXiv:2605.18797）指出的残差爆炸与梯度震荡。在我们的 BridgeData V2（8k 集，3 seeds）上，add 无缩放于 R16 直接炸到 final = <span class="num">166</span>。</p>
+<h2>s = ε<sub>static</sub>：静态解析常数</h2>
+<p><i>On the Residual Scaling of Looped Transformers</i>（arXiv:2606.18524）给出 1/R 缩放以约束前向增量；DeepLoop（arXiv:2607.13491）引入访问对齐系数 κ<sub>R</sub>，将稳定条件改写为 M·κ<sub>R</sub>·(β/α)² = O(1)；Parcae（参见 arXiv:2605.18797）则直接施加谱范数硬约束。</p>
+<p>但在我们的实测里，静态常数不够。把步长直接取 s = 1/R（add + euler）仍于 R16 三种子 collapse（<span class="num">1.289</span>，梯度峰 <span class="num">20,316</span>）——若训练期 max Re λ(J<sub>F</sub>) &gt; 0，(I + J/R)<sup>R</sup> → exp(J) 依然指数放大。即便把静态常数压到最优终值（R8 取 η = 0.015、R16 取 0.009），结果仍退化为 <span class="num">1.130 ± 0.036</span>（final = 1.356）与 <span class="num">1.176 ± 0.026</span>（final = 1.727），梯度峰上千。</p>
+<h2>s = σ(ℓ)/R：一个可学习标量</h2>
+<p>LoopMix 只做了一个 1 参数的最小改动：</p>
+<div class="eq">s = σ(ℓ) / R,&nbsp;&nbsp; <small>ℓ ∈ ℝ 可学习，输入无关</small></div>
+<p>这一项同时干了三件事。</p>
+<p><b>第一，分母 1/R 把训练起跑线强行按进可微安全区。</b>去掉它，s = σ(ℓ) 在 R8 依然因 ℓ 来不及下降而 collapse 至 <span class="num">1.363</span>，R16 梯度峰 <span class="num">1,880,000</span>。</p>
+<p><b>第二，对 ℓ 的梯度是负反馈阻尼。</b>∂L/∂ℓ ∝ (g(1−g)/R)·⟨∂L/∂h, F(h)⟩，g = σ(ℓ)：一旦更新过冲，内积转正，自动把 g 从 0.5 拉向 0.12，避免静态小 η 逼迫 F 撑大权重尺度引发的尾崩。R8 稳定在 <span class="num">1.093 ± 0.005</span>（地板 1.895，梯度峰 ~1）。</p>
+<p><b>第三，接入真实基模本体后，s 充当冻结 coda 的分布锚。</b>插进 Qwen3.5-0.8B 本体——prelude 0–11 与 coda 16–23 冻结，core 12–15 约 83M 全解冻，真实语言 token 序列，动作在同一残差流里走 Rectified Flow，无外挂模块——σ(ℓ)/R 将总位移压在 O(g‖F‖) 的 layer 15 壳层内：<span class="num">0.9671 ± 0.0136</span>，地板 2.1625，降幅 55.3%。</p>
+<h2>按角色拆 s 没有收益</h2>
+<p>把标量拆成 (s<sub>ctx</sub>, s<sub>act</sub>) 没有可测收益：split <span class="num">0.9690 ± 0.0123</span> vs unified <span class="num">0.9671 ± 0.0136</span>，配对差 −0.0019（t ≈ −2.09，df = 2，效应上界约 0.004）。F 内部注意力路由已完成角色分化，外部无需再拆标量。</p>
+<h2>边界同样写在公式里</h2>
+<p>如 <i>Depth Without Composition</i>（arXiv:2612.17704）所诊断，默认损失不激励跨圈复用中间态。在我们的曲线上，PushT（Phase 1）R1 与 Bridge（Phase 2.5）R2 已分别完成总降幅的 93% 与 97%，后续轮次本质上是小步长阻尼微调，而非多跳组合。</p>
+<p>全部结果为离线 velocity MSE：未做闭环 rollout，未与 DeepLoop / Parcae 做同数据横评，缺 g(t)/‖F‖(t) 轨迹直绘与 shuffle-vision 对照。若未来把循环轮次等同于 Flow Matching 积分步 t<sub>r</sub> = r/R，必须将状态积分步长（固定 dt = 1/R）与隐层稳定性阻尼（可学习 σ(ℓ)/R）拆开，避免 σ(ℓ) 塌缩截断积分路径。</p>
+<hr>
+<p><i>Part I。记录、spec 与 void 标记的结果都在仓库里。</i></p>
+</div>
+<script>
+function toggleLang(){
+  var en=document.getElementById('en'), zh=document.getElementById('zh'), b=document.getElementById('langbtn');
+  if(zh.style.display==='block'){zh.style.display='none';en.style.display='block';b.textContent='中文';document.documentElement.lang='en';}
+  else{zh.style.display='block';en.style.display='none';b.textContent='EN';document.documentElement.lang='zh-CN';}
+}
+</script></div></body></html>
